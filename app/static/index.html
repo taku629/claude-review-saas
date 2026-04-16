@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CodeReviewBot - AI自動コードレビュー for GitHub</title>
+  <meta name="description" content="GitHubのPRを開くだけで、ClaudeがAIコードレビューを日本語でコメントします。3回無料お試し。">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-dim: #1f6feb;
+      --green: #3fb950;
+      --yellow: #d29922;
+      --red: #f85149;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* NAV */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 32px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 100;
+    }
+    .nav-logo { font-weight: 700; font-size: 1.1rem; }
+    .nav-logo span { color: var(--accent); }
+    .nav-links { display: flex; gap: 24px; align-items: center; }
+    .btn {
+      display: inline-block;
+      padding: 8px 20px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.85; text-decoration: none; }
+    .btn-primary { background: var(--accent-dim); color: #fff; }
+    .btn-outline { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+
+    /* HERO */
+    .hero {
+      text-align: center;
+      padding: 80px 24px 60px;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(88, 166, 255, 0.1);
+      color: var(--accent);
+      border: 1px solid rgba(88, 166, 255, 0.3);
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 20px;
+    }
+    h1 span { color: var(--accent); }
+    .hero-sub {
+      color: var(--muted);
+      font-size: 1.1rem;
+      margin-bottom: 36px;
+      max-width: 600px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .hero-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .hero-note { margin-top: 16px; font-size: 0.8rem; color: var(--muted); }
+
+    /* DEMO BLOCK */
+    .demo {
+      max-width: 820px;
+      margin: 0 auto 80px;
+      padding: 0 24px;
+    }
+    .demo-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .demo-label::before {
+      content: '';
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+    .code-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .code-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #febc2e; }
+    .dot-g { background: #28c840; }
+    .code-body { padding: 20px; font-family: "JetBrains Mono", monospace; font-size: 0.85rem; }
+    .score { color: var(--yellow); }
+    .section-h { color: var(--accent); }
+    .warn { color: var(--yellow); }
+    .good { color: var(--green); }
+    .bad { color: var(--red); }
+
+    /* FEATURES */
+    .section { padding: 60px 24px; }
+    .section-title {
+      text-align: center;
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .section-sub { text-align: center; color: var(--muted); margin-bottom: 48px; }
+
+    .features {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+    }
+    .feature-icon { font-size: 1.8rem; margin-bottom: 12px; }
+    .feature-card h3 { font-size: 1rem; margin-bottom: 8px; }
+    .feature-card p { color: var(--muted); font-size: 0.9rem; }
+
+    /* PRICING */
+    .pricing-grid {
+      max-width: 900px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+    }
+    .price-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 28px;
+      text-align: center;
+    }
+    .price-card.popular {
+      border-color: var(--accent);
+      position: relative;
+    }
+    .popular-badge {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent-dim);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 14px;
+      border-radius: 20px;
+    }
+    .price-name { font-weight: 700; margin-bottom: 12px; }
+    .price-amount { font-size: 2rem; font-weight: 800; margin-bottom: 4px; }
+    .price-period { color: var(--muted); font-size: 0.85rem; margin-bottom: 20px; }
+    .price-features { list-style: none; text-align: left; margin-bottom: 24px; }
+    .price-features li {
+      padding: 6px 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+      display: flex;
+      gap: 8px;
+    }
+    .price-features li::before { content: '✓'; color: var(--green); font-weight: 700; flex-shrink: 0; }
+    .price-features li.no::before { content: '✗'; color: var(--red); }
+
+    /* HOW IT WORKS */
+    .steps {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .step {
+      display: flex;
+      gap: 20px;
+      padding: 24px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .step:last-child { border-bottom: none; }
+    .step-num {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--accent-dim);
+      color: #fff;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 0.9rem;
+    }
+    .step h3 { margin-bottom: 6px; }
+    .step p { color: var(--muted); font-size: 0.9rem; }
+
+    /* CTA BOTTOM */
+    .cta-bottom {
+      text-align: center;
+      padding: 80px 24px;
+      background: linear-gradient(180deg, var(--bg) 0%, var(--surface) 100%);
+      border-top: 1px solid var(--border);
+    }
+    .cta-bottom h2 { font-size: 1.8rem; margin-bottom: 12px; }
+    .cta-bottom p { color: var(--muted); margin-bottom: 32px; }
+
+    /* FOOTER */
+    footer {
+      text-align: center;
+      padding: 32px 24px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">🤖 <span>CodeReviewBot</span></div>
+  <div class="nav-links">
+    <a href="#features">機能</a>
+    <a href="#pricing">料金</a>
+    <a href="#howto">使い方</a>
+    <a href="#pricing" class="btn btn-primary">無料で試す</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-badge">Claude Opus 4.6 powered</div>
+  <h1>PRを開いたら、<br><span>AIがレビューしてくれる</span></h1>
+  <p class="hero-sub">
+    GitHubのPull Requestをトリガーに、ClaudeがセキュリティやパフォーマンスをチェックしてPRに日本語でコメント投稿。3回まで無料でお試しいただけます。
+  </p>
+  <div class="hero-cta">
+    <a href="#pricing" class="btn btn-primary">無料で試す（3回）</a>
+    <a href="https://github.com" class="btn btn-outline" target="_blank">GitHubを見る</a>
+  </div>
+  <p class="hero-note">クレジットカード不要・設定10分</p>
+</section>
+
+<!-- DEMO -->
+<div class="demo">
+  <p class="demo-label">実際のPRコメント例</p>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="dot dot-r"></span>
+      <span class="dot dot-y"></span>
+      <span class="dot dot-g"></span>
+      <span>🤖 CodeReviewBot によるコメント</span>
+    </div>
+    <div class="code-body">
+      <p><span class="section-h">## 🤖 CodeReviewBot - 自動コードレビュー</span></p>
+      <br>
+      <p><span class="warn">🟡</span> <strong>品質スコア: <span class="score">72/100</span></strong></p>
+      <br>
+      <p><span class="section-h">### 概要</span></p>
+      <p>認証ミドルウェアにJWTトークンの検証処理を追加するPRです。基本的な実装は</p>
+      <p>できていますが、有効期限チェックの漏れとエラーハンドリングの不足が見受けられます。</p>
+      <br>
+      <p><span class="section-h">### セキュリティ</span></p>
+      <p><span class="bad">⚠️ JWTのアルゴリズムが `none` を許容している可能性があります</span></p>
+      <p><span class="bad">⚠️ トークン有効期限の検証が実装されていません</span></p>
+      <br>
+      <p><span class="section-h">### コード品質</span></p>
+      <p><span class="warn">- `verify_token()` が None を返す場合の処理が未実装</span></p>
+      <p><span class="warn">- 関数が28行あり、責務の分割を推奨します</span></p>
+      <br>
+      <p><span class="section-h">### パフォーマンス</span></p>
+      <p><span class="good">✓ 問題なし</span></p>
+      <br>
+      <p><span class="section-h">### 保守性</span></p>
+      <p><span class="warn">- 変更されたロジックに対するテストケースが追加されていません</span></p>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="section" id="features">
+  <p class="section-title">なぜ CodeReviewBot？</p>
+  <p class="section-sub">一人開発・小規模チームのコードレビュー問題を解決します</p>
+  <div class="features">
+    <div class="feature-card">
+      <div class="feature-icon">⚡</div>
+      <h3>PRを開いたら即レビュー</h3>
+      <p>GitHub Webhookと連携。PRを作成した数秒後には、Claudeのレビューコメントが届きます。</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🇯🇵</div>
+      <h3>完全日本語対応</h3>
+      <p>レビューコメントはすべて日本語。セキュリティ警告・改善提案・品質スコアもすべて日本語で届きます。</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔒</div>
+      <h3>セキュリティを自動チェック</h3>
+      <p>OWASP Top 10・SQLインジェクション・XSS・ハードコードされた秘密情報などを自動検出。</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📊</div>
+      <h3>品質スコアで可視化</h3>
+      <p>PRごとに0〜100点の品質スコアを算出。チームのコード品質トレンドが一目でわかります。</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">💡</div>
+      <h3>Claude Opus 4.6の深い理解</h3>
+      <p>表面的な文法チェックではなく、コードの意図・文脈まで読んだ実践的なレビューを提供。</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">💰</div>
+      <h3>チーム定額・人数無制限</h3>
+      <p>月額プランはチーム単位の定額制。何人でPRを出してもコストは変わりません。</p>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section" id="howto">
+  <p class="section-title">セットアップは10分</p>
+  <p class="section-sub">難しい設定は不要。GitHubのWebhookを1つ追加するだけです。</p>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div>
+        <h3>アカウント登録</h3>
+        <p>GitHubアカウントでサインアップ。クレジットカード不要で3回まで無料でお試しいただけます。</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div>
+        <h3>GitHub Webhookを設定</h3>
+        <p>リポジトリの Settings → Webhooks → Add webhook。表示されるURLとシークレットをコピーするだけ。</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div>
+        <h3>PRを作成する</h3>
+        <p>普段通りにPRを作成してください。数秒後にClaudeのレビューコメントが自動で投稿されます。</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div>
+        <h3>（任意）月額プランに移行</h3>
+        <p>3回の無料トライアル後、月額プランで継続利用できます。Stripeで安全に決済。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="section" id="pricing">
+  <p class="section-title">シンプルな料金体系</p>
+  <p class="section-sub">人数無制限・チーム定額制。ユーザー数が増えても料金は変わりません。</p>
+  <div class="pricing-grid">
+    <div class="price-card">
+      <div class="price-name">無料トライアル</div>
+      <div class="price-amount">¥0</div>
+      <div class="price-period">3回まで</div>
+      <ul class="price-features">
+        <li>AIコードレビュー 3回</li>
+        <li>品質スコア表示</li>
+        <li>セキュリティチェック</li>
+        <li class="no">月間無制限レビュー</li>
+        <li class="no">Slack通知</li>
+      </ul>
+      <a href="#" class="btn btn-outline" style="width:100%;display:block;text-align:center;">今すぐ試す</a>
+    </div>
+    <div class="price-card popular">
+      <div class="popular-badge">おすすめ</div>
+      <div class="price-name">Starterプラン</div>
+      <div class="price-amount">¥2,980</div>
+      <div class="price-period">/月（チーム）</div>
+      <ul class="price-features">
+        <li>AIコードレビュー 月50回まで</li>
+        <li>品質スコア表示</li>
+        <li>セキュリティチェック</li>
+        <li>チームメンバー人数無制限</li>
+        <li class="no">Slack通知</li>
+      </ul>
+      <a href="#" class="btn btn-primary" style="width:100%;display:block;text-align:center;">申し込む</a>
+    </div>
+    <div class="price-card">
+      <div class="price-name">Proプラン</div>
+      <div class="price-amount">¥5,980</div>
+      <div class="price-period">/月（チーム）</div>
+      <ul class="price-features">
+        <li>AIコードレビュー 月200回まで</li>
+        <li>品質スコア表示</li>
+        <li>セキュリティチェック</li>
+        <li>チームメンバー人数無制限</li>
+        <li>Slack通知連携</li>
+      </ul>
+      <a href="#" class="btn btn-outline" style="width:100%;display:block;text-align:center;">申し込む</a>
+    </div>
+  </div>
+</section>
+
+<!-- CTA BOTTOM -->
+<section class="cta-bottom">
+  <h2>まず3回、無料で試してみてください</h2>
+  <p>クレジットカード不要。GitHubのWebhookを設定するだけで、今日から使えます。</p>
+  <a href="#pricing" class="btn btn-primary" style="font-size:1rem;padding:12px 32px;">無料トライアルを始める</a>
+</section>
+
+<footer>
+  <p>CodeReviewBot © 2026 · <a href="#">プライバシーポリシー</a> · <a href="#">利用規約</a> · <a href="https://github.com">GitHub</a></p>
+</footer>
+
+</body>
+</html>

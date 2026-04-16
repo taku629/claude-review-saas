@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: codereviewbot
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    # Free tier: 512MB RAM, spins down after 15min idle
+    # Upgrade to "starter" ($7/mo) for always-on + persistent disk
+    plan: free
+
+    # Persistent disk for SQLite (requires paid plan; free tier loses data on redeploy)
+    # disk:
+    #   name: data
+    #   mountPath: /data
+    #   sizeGB: 1
+
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false           # ← Render Dashboardで手動入力
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: GITHUB_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_PRICE_ID
+        sync: false
+      - key: APP_SECRET_KEY
+        generateValue: true   # Renderが自動生成
+      - key: APP_URL
+        sync: false           # デプロイ後に https://<name>.onrender.com を設定
+      - key: DATABASE_URL
+        value: sqlite:////data/codereview.db   # diskをマウントした場合
+      - key: MAX_FREE_TRIALS
+        value: "3"
+      - key: DEBUG
+        value: "false"
+      - key: PYTHON_VERSION
+        value: "3.11.0"
