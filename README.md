@@ -84,7 +84,7 @@ GitHub PR コメント投稿
 ### 1. リポジトリをクローン
 
 ```bash
-git clone https://github.com/your-username/claude-review-saas.git
+git clone https://github.com/taku629/claude-review-saas.git
 cd claude-review-saas
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
@@ -197,4 +197,4 @@ MIT License
 
 ## 詳細な実装解説
 
-→ **[Zenn有料記事「GitHubのPRを自動AIレビューするbotを30分で作る」](https://zenn.dev)** で全コードの解説・Stripe設定のコツ・本番運用のポイントを解説しています。
+→ **[Zenn有料記事「GitHubのPRを自動AIレビューするbotを30分で作る」](https://zenn.dev/taku629)** で全コードの解説・Stripe設定のコツ・本番運用のポイントを解説しています。

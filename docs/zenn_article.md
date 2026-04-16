@@ -717,6 +717,21 @@ FastAPIの `BackgroundTasks` を使っているので、Webhook受信→即レ�
 - Claude APIのプロンプトキャッシュによるコスト最適化
 
 コード全体は GitHubで公開しています：
-→ [github.com/your-username/claude-review-saas](https://github.com)
+→ [github.com/taku629/claude-review-saas](https://github.com/taku629/claude-review-saas)
 
-質問・フィードバックはコメントまたは X（[@your_handle](https://x.com)）までどうぞ。
+質問・フィードバックはコメントまたは X（[@あなたのハンドル](https://x.com)）までどうぞ。
+
+---
+
+## 【投稿前チェックリスト】
+
+> ここは投稿前に削除してください
+
+- [ ] GitHubリポジトリを public に変更した
+- [ ] `github.com/taku629/claude-review-saas` を実際のURLに差し替えた
+- [ ] `@あなたのハンドル` を実際のXアカウントに差し替えた
+- [ ] Renderにデプロイして動作するURLを確認した（.env.example の APP_URL 参照）
+- [ ] Stripeダッシュボードで ¥2,980 の月額プランを作成した
+- [ ] 記事の価格を Zenn で ¥5,000 に設定した
+- [ ] 無料公開範囲を「## 6. Stripe 設定手順」の手前で切った
+- [ ] PRに実際のスクリーンショットを追加した（読者の購入動機になる）
