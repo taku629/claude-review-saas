@@ -265,3 +265,15 @@ async def billing_status(x_user_id: str = Header(...)):
         "trials_remaining": max(0, int(os.environ.get("MAX_FREE_TRIALS", 3)) - user.trials_used),
         "can_use": allowed,
     }
+
+
+# ── Checkout result pages ───────────────────────────────────────────────────────
+
+@app.get("/success")
+def checkout_success():
+    return FileResponse(os.path.join(_static_dir, "success.html"))
+
+
+@app.get("/cancel")
+def checkout_cancel():
+    return FileResponse(os.path.join(_static_dir, "cancel.html"))
