@@ -9,11 +9,16 @@ export function createAppOctokit(installationId: number): Octokit {
     /\\n/g,
     "\n"
   );
+  const appId = process.env.GITHUB_APP_ID;
+
+  if (!appId || !privateKey) {
+    throw new Error("Missing GITHUB_APP_ID or GITHUB_APP_PRIVATE_KEY");
+  }
 
   return new Octokit({
     authStrategy: createAppAuth,
     auth: {
-      appId: process.env.GITHUB_APP_ID!,
+      appId,
       privateKey,
       installationId,
     },
@@ -52,10 +57,11 @@ export async function postReviewComment(
   pullNumber: number,
   body: string
 ): Promise<void> {
+  const appUrl = process.env.NEXTAUTH_URL ?? "https://example.com";
   await octokit.issues.createComment({
     owner,
     repo,
     issue_number: pullNumber,
-    body: `## Claude AI Code Review\n\n${body}\n\n---\n*Review powered by [Claude Review SaaS](${process.env.NEXTAUTH_URL})*`,
+    body: `## Claude AI Code Review\n\n${body}\n\n---\n*Review powered by [Claude Review SaaS](${appUrl})*`,
   });
 }

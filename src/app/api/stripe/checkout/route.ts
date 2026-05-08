@@ -1,6 +1,6 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { stripe, PLANS } from "@/lib/stripe";
+import { getStripe, PLANS } from "@/lib/stripe";
 import { NextResponse } from "next/server";
 
 export async function POST() {
@@ -16,7 +16,7 @@ export async function POST() {
   // Ensure Stripe customer exists
   let customerId = subscription?.stripeCustomerId;
   if (!customerId) {
-    const customer = await stripe.customers.create({
+    const customer = await getStripe().customers.create({
       email: session.user.email ?? undefined,
       name: session.user.name ?? undefined,
       metadata: { userId },
@@ -29,7 +29,7 @@ export async function POST() {
     });
   }
 
-  const checkoutSession = await stripe.checkout.sessions.create({
+  const checkoutSession = await getStripe().checkout.sessions.create({
     customer: customerId,
     mode: "subscription",
     payment_method_types: ["card"],
@@ -39,5 +39,9 @@ export async function POST() {
     metadata: { userId },
   });
 
-  return NextResponse.json({ url: checkoutSession.url });
+  if (!checkoutSession.url) {
+    return NextResponse.json({ error: "Stripe checkout URL was not created" }, { status: 500 });
+  }
+
+  return NextResponse.redirect(checkoutSession.url, { status: 303 });
 }

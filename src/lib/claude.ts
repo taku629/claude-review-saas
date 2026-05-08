@@ -1,9 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-const anthropic = new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY!,
-});
-
 export interface ReviewInput {
   diff: string;
   prTitle: string;
@@ -41,8 +37,23 @@ Format your review using Markdown for clarity. Be specific and reference line nu
 
 Keep the review focused and practical. If the diff is large, prioritize the most important findings.`;
 
+const MAX_DIFF_CHARS = 40000;
+
+function getAnthropicClient(): Anthropic {
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) {
+    throw new Error("Missing ANTHROPIC_API_KEY");
+  }
+
+  return new Anthropic({ apiKey });
+}
+
 export async function reviewPullRequest(input: ReviewInput): Promise<ReviewResult> {
   const { diff, prTitle, prBody, repoName } = input;
+  const trimmedDiff =
+    diff.length > MAX_DIFF_CHARS
+      ? `${diff.slice(0, MAX_DIFF_CHARS)}\n... (diff truncated for length)`
+      : diff;
 
   const userMessage = `Please review the following pull request:
 
@@ -52,12 +63,12 @@ export async function reviewPullRequest(input: ReviewInput): Promise<ReviewResul
 
 **Diff**:
 \`\`\`diff
-${diff.slice(0, 50000)}${diff.length > 50000 ? "\n... (diff truncated for length)" : ""}
+${trimmedDiff}
 \`\`\`
 
 Please provide a thorough code review following the guidelines in your system prompt.`;
 
-  const response = await anthropic.messages.create({
+  const response = await getAnthropicClient().messages.create({
     model: "claude-opus-4-7",
     max_tokens: 4096,
     system: [

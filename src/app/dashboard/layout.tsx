@@ -1,6 +1,9 @@
 import Link from "next/link";
-import { auth, signOut } from "@/lib/auth";
+import { auth } from "@/lib/auth";
+import { signOutToHome } from "@/app/actions/auth";
 import { redirect } from "next/navigation";
+
+export const dynamic = "force-dynamic";
 
 export default async function DashboardLayout({
   children,
@@ -40,10 +43,7 @@ export default async function DashboardLayout({
               <span className="text-sm text-neutral-300">{session.user.name}</span>
             </div>
             <form
-              action={async () => {
-                "use server";
-                await signOut({ redirectTo: "/" });
-              }}
+              action={signOutToHome}
             >
               <button
                 type="submit"

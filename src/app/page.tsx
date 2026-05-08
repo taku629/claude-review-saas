@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { signIn } from "@/lib/auth";
+import { signInWithGitHub } from "@/app/actions/auth";
 
 export default function LandingPage() {
   return (
@@ -9,10 +9,7 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <span className="text-xl font-bold text-white">Claude Review</span>
           <form
-            action={async () => {
-              "use server";
-              await signIn("github", { redirectTo: "/dashboard" });
-            }}
+            action={signInWithGitHub}
           >
             <button
               type="submit"
@@ -40,10 +37,7 @@ export default function LandingPage() {
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <form
-            action={async () => {
-              "use server";
-              await signIn("github", { redirectTo: "/dashboard" });
-            }}
+            action={signInWithGitHub}
           >
             <button
               type="submit"
@@ -148,10 +142,7 @@ export default function LandingPage() {
               ))}
             </ul>
             <form
-              action={async () => {
-                "use server";
-                await signIn("github", { redirectTo: "/dashboard" });
-              }}
+              action={signInWithGitHub}
             >
               <button
                 type="submit"
@@ -185,10 +176,7 @@ export default function LandingPage() {
               ))}
             </ul>
             <form
-              action={async () => {
-                "use server";
-                await signIn("github", { redirectTo: "/dashboard" });
-              }}
+              action={signInWithGitHub}
             >
               <button
                 type="submit"

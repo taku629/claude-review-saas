@@ -18,8 +18,13 @@ export async function POST(req: NextRequest) {
   const rawBody = await req.text();
   const signature = req.headers.get("x-hub-signature-256") ?? "";
   const event = req.headers.get("x-github-event") ?? "";
+  const webhookSecret = process.env.GITHUB_WEBHOOK_SECRET;
 
-  if (!verifySignature(rawBody, signature, process.env.GITHUB_WEBHOOK_SECRET!)) {
+  if (!webhookSecret) {
+    return NextResponse.json({ error: "Missing GITHUB_WEBHOOK_SECRET" }, { status: 500 });
+  }
+
+  if (!verifySignature(rawBody, signature, webhookSecret)) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
 
@@ -50,6 +55,10 @@ export async function POST(req: NextRequest) {
   // Handle PR events
   if (event === "pull_request") {
     const { action, pull_request: pr, repository, installation } = payload;
+
+    if (!installation?.id) {
+      return NextResponse.json({ error: "Missing installation ID" }, { status: 400 });
+    }
 
     if (!["opened", "synchronize", "reopened"].includes(action)) {
       return NextResponse.json({ ok: true, skipped: true });
@@ -122,6 +131,18 @@ export async function POST(req: NextRequest) {
         });
       } catch (err) {
         console.error("[webhook] review failed:", err);
+        try {
+          const octokit = createAppOctokit(installationId);
+          await postReviewComment(
+            octokit,
+            owner,
+            repo,
+            pr.number,
+            "⚠️ Claude Review failed to process this pull request. Please retry by pushing a new commit or reopening the PR."
+          );
+        } catch (commentErr) {
+          console.error("[webhook] failed to post fallback comment:", commentErr);
+        }
       }
     })();
 

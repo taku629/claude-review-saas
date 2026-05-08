@@ -1,6 +1,6 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { stripe } from "@/lib/stripe";
+import { getStripe } from "@/lib/stripe";
 import { NextResponse } from "next/server";
 
 export async function POST() {
@@ -17,10 +17,10 @@ export async function POST() {
     return NextResponse.json({ error: "No subscription found" }, { status: 404 });
   }
 
-  const portalSession = await stripe.billingPortal.sessions.create({
+  const portalSession = await getStripe().billingPortal.sessions.create({
     customer: subscription.stripeCustomerId,
     return_url: `${process.env.NEXTAUTH_URL}/dashboard/billing`,
   });
 
-  return NextResponse.json({ url: portalSession.url });
+  return NextResponse.redirect(portalSession.url, { status: 303 });
 }
